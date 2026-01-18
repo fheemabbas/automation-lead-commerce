@@ -1,0 +1,445 @@
+// This is your Prisma schema file for Multi-Tenant SaaS Platform
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// SUBSCRIPTION PLANS
+// ============================================
+
+model Plan {
+  id          String   @id @default(uuid())
+  name        String   @unique // Free, Basic, Professional, Enterprise
+  description String?
+  
+  // Pricing
+  monthlyPrice Int // Price in paise (₹999 = 99900 paise)
+  yearlyPrice  Int // Price in paise with discount
+  currency     String  @default("INR")
+  
+  // Feature Limits
+  maxUsers          Int?  // null = unlimited
+  maxProducts       Int?  // null = unlimited
+  maxLeadsPerMonth  Int?  // null = unlimited
+  
+  // Features
+  customBranding     Boolean @default(false)
+  advancedAnalytics  Boolean @default(false)
+  apiAccess          String  @default("none") // none, basic, full, full_webhooks
+  supportLevel       String  @default("community") // community, email, priority_email, dedicated
+  ssoEnabled         Boolean @default(false)
+  
+  // Trial
+  trialDays Int @default(0) // 0 for Free plan, 30 for others
+  
+  // Status
+  isActive Boolean @default(true)
+  
+  subscriptions Subscription[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([isActive])
+}
+
+// ============================================
+// TENANTS (Organizations/Clients)
+// ============================================
+
+model Tenant {
+  id        String  @id @default(uuid())
+  name      String
+  subdomain String  @unique // e.g., "zahera" for zahera.autoXcommerce.com
+  email     String
+  
+  // Theme Customization
+  themeMode        String @default("light") // light, dark
+  primaryColor     String @default("#3B82F6") // blue-500
+  secondaryColor   String @default("#8B5CF6") // violet-500
+  logoUrl          String?
+  
+  // Status
+  status String @default("active") // active, suspended
+  
+  // Relations
+  users         User[]
+  products      Product[]
+  categories    Category[]
+  leads         Lead[]
+  brands        Brand[]
+  subscriptions Subscription[]
+  productViews  ProductView[]
+  auditLogs     AuditLog[]
+  websiteConfig WebsiteConfig?
+  services      WebsiteService[]
+  sections      WebsiteSection[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([subdomain])
+  @@index([status])
+}
+// ============================================
+// SUBSCRIPTIONS
+// ============================================
+
+model Subscription {
+  id       String @id @default(uuid())
+  tenantId String
+  planId   String
+  
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan   Plan   @relation(fields: [planId], references: [id])
+  
+  // Status
+  status String @default("trial") // trial, active, expired, cancelled
+  
+  // Dates
+  startDate  DateTime @default(now())
+  endDate    DateTime? // null for Free plan
+  trialEnds  DateTime? // 30 days from start for paid plans
+  
+  // Payment (placeholder for future payment integration)
+  billingCycle String @default("monthly") // monthly, yearly
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([tenantId])
+  @@index([status])
+}
+
+// ============================================
+// ROLES & USERS
+// ============================================
+
+model Role {
+  id          String @id @default(uuid())
+  name        String @unique // SUPER_ADMIN, TENANT_ADMIN, STAFF
+  description String?
+  
+  userRoles UserRole[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id       String  @id @default(uuid())
+  email    String  @unique
+  password String // hashed with bcrypt
+  
+  // Profile
+  firstName String
+  lastName  String
+  phone     String?
+  
+  // Tenant Association (null for SUPER_ADMIN)
+  tenantId String?
+  tenant   Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  // Status
+  isActive Boolean @default(true)
+  
+  // Password Reset
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  
+  // Relations
+  userRoles UserRole[]
+  auditLogs AuditLog[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([email])
+  @@index([tenantId])
+}
+
+model UserRole {
+  id     String @id @default(uuid())
+  userId String
+  roleId String
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+// ============================================
+// PRODUCTS & CATEGORIES
+// ============================================
+
+model Category {
+  id       String @id @default(uuid())
+  tenantId String
+  
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  name        String
+  slug        String // SEO-friendly URL
+  description String?
+  
+  // Hierarchy support
+  parentId String?
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryHierarchy")
+  
+  products Product[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@index([slug])
+}
+
+model Brand {
+  id       String @id @default(uuid())
+  tenantId String
+  
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  
+  name     String
+  imageUrl String?
+  
+  products Product[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model Product {
+  id         String @id @default(uuid())
+  tenantId   String
+  categoryId String?
+  brandId    String?
+  
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand    Brand?    @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  
+  // Basic Info
+  name           String
+  sku            String // Stock Keeping Unit
+  serialNumber   String?
+  description    String? @db.Text
+  price          Int? // Price in paise (Optional if isPriceVisible is false)
+  isPriceVisible Boolean @default(true)
+  
+  // SEO
+  slug            String // SEO-friendly URL
+  metaTitle       String?
+  metaDescription String? @db.Text
+  keywords        String[] // Array of keywords for search
+  
+  // Features
+  isLeadGeneration Boolean @default(false)
+  isActive         Boolean @default(true) // Enable/Disable based on subscription
+  
+  // Advanced Details
+  shippingDays          Int?
+  hasMoneyBackGuarantee Boolean @default(false)
+  moneyBackDays        Int?
+  inStock              Boolean @default(true)
+  stockUnits           Int?    @default(1)
+  
+  // Media
+  imageUrls String[]
+  
+  // Relations
+  leads        Lead[]
+  productViews ProductView[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([tenantId, sku])
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@index([slug])
+  @@index([sku])
+  @@index([serialNumber])
+  @@index([isActive])
+}
+
+// ============================================
+// LEADS
+// ============================================
+
+model Lead {
+  id         String  @id @default(uuid())
+  tenantId   String
+  productId  String?
+  
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  
+  // Lead Info
+  name    String
+  email   String
+  phone   String?
+  message String? @db.Text
+  
+  // Status
+  status String @default("new") // new, contacted, qualified, converted, lost
+  
+  // Subscription Expiry Tracking
+  isHiddenDueToExpiry Boolean  @default(false)
+  capturedAt          DateTime @default(now())
+  
+  // Metadata
+  source String? // Source of lead (e.g., "website", "marketplace")
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([tenantId])
+  @@index([email])
+  @@index([isHiddenDueToExpiry])
+  @@index([capturedAt])
+}
+
+// ============================================
+// ANALYTICS
+// ============================================
+
+model ProductView {
+  id        String @id @default(uuid())
+  tenantId  String
+  productId String
+  
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  // Viewer Info (optional)
+  ipAddress String?
+  userAgent String?
+  
+  viewedAt DateTime @default(now())
+  
+  @@index([tenantId])
+  @@index([productId])
+  @@index([viewedAt])
+}
+
+// ============================================
+// AUDIT LOG
+// ============================================
+
+model AuditLog {
+  id       String  @id @default(uuid())
+  tenantId String?
+  userId   String?
+  
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  // Action Details
+  action      String // e.g., "CREATE_PRODUCT", "UPDATE_SUBSCRIPTION"
+  entity      String // e.g., "Product", "Subscription"
+  entityId    String?
+  description String? @db.Text
+  
+  // Metadata
+  metadata Json? // Additional context
+  
+  createdAt DateTime @default(now())
+  
+  @@index([tenantId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+// ============================================
+// WEBSITE CONFIGURATION
+// ============================================
+
+model WebsiteConfig {
+  id       String @id @default(uuid())
+  tenantId String @unique
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Hero Section
+  heroTitle    String?
+  heroSubtitle String?
+  heroImageUrl String?
+
+  // About Section
+  aboutTitle   String?
+  aboutContent String? @db.Text
+  aboutImageUrl String?
+
+  // Contact Info
+  contactEmail    String?
+  contactPhone    String?
+  contactAddress  String? @db.Text
+  googleMapsEmbed String? @db.Text
+
+  // Social Links
+  facebookUrl  String?
+  twitterUrl   String?
+  instagramUrl String?
+  linkedinUrl  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WebsiteService {
+  id       String @id @default(uuid())
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String? @db.Text
+  icon        String? // Emoji or icon name
+  imageUrl    String?
+  order       Int     @default(0)
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+}
+
+// ============================================
+// WEBSITE SECTION (Block-based Builder)
+// ============================================
+
+model WebsiteSection {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  type      String   // HERO, ABOUT, PRODUCTS, BRANDS, GALLERY, FEATURES, CONTACT
+  content   Json     // Stores type-specific data (title, image, items, etc.)
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@index([order])
+}

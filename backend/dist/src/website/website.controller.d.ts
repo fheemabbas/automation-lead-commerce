@@ -1,0 +1,265 @@
+import { WebsiteService } from './website.service';
+import { UpdateWebsiteConfigDto, CreateWebsiteServiceDto, UpdateWebsiteServiceDto } from './dto/website.dto';
+import { CreateWebsiteSectionDto, UpdateWebsiteSectionDto, ReorderSectionsDto } from './dto/section.dto';
+export declare class WebsiteController {
+    private readonly websiteService;
+    constructor(websiteService: WebsiteService);
+    getConfig(tenantId: string): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        heroTitle: string | null;
+        heroSubtitle: string | null;
+        heroImageUrl: string | null;
+        aboutTitle: string | null;
+        aboutContent: string | null;
+        aboutImageUrl: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        contactAddress: string | null;
+        googleMapsEmbed: string | null;
+        facebookUrl: string | null;
+        twitterUrl: string | null;
+        instagramUrl: string | null;
+        linkedinUrl: string | null;
+    }>;
+    updateConfig(tenantId: string, dto: UpdateWebsiteConfigDto): Promise<{
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        heroTitle: string | null;
+        heroSubtitle: string | null;
+        heroImageUrl: string | null;
+        aboutTitle: string | null;
+        aboutContent: string | null;
+        aboutImageUrl: string | null;
+        contactEmail: string | null;
+        contactPhone: string | null;
+        contactAddress: string | null;
+        googleMapsEmbed: string | null;
+        facebookUrl: string | null;
+        twitterUrl: string | null;
+        instagramUrl: string | null;
+        linkedinUrl: string | null;
+    }>;
+    getServices(tenantId: string): Promise<{
+        id: string;
+        description: string | null;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        imageUrl: string | null;
+        title: string;
+        icon: string | null;
+        order: number;
+    }[]>;
+    createService(tenantId: string, dto: CreateWebsiteServiceDto): Promise<{
+        id: string;
+        description: string | null;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        imageUrl: string | null;
+        title: string;
+        icon: string | null;
+        order: number;
+    }>;
+    updateService(id: string, tenantId: string, dto: UpdateWebsiteServiceDto): Promise<{
+        id: string;
+        description: string | null;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        imageUrl: string | null;
+        title: string;
+        icon: string | null;
+        order: number;
+    }>;
+    deleteService(id: string, tenantId: string): Promise<{
+        id: string;
+        description: string | null;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        imageUrl: string | null;
+        title: string;
+        icon: string | null;
+        order: number;
+    }>;
+    getSections(tenantId: string): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        type: string;
+        order: number;
+        content: import("@prisma/client/runtime/library").JsonValue;
+    }[]>;
+    createSection(tenantId: string, dto: CreateWebsiteSectionDto): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        type: string;
+        order: number;
+        content: import("@prisma/client/runtime/library").JsonValue;
+    }>;
+    updateSection(id: string, tenantId: string, dto: UpdateWebsiteSectionDto): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        type: string;
+        order: number;
+        content: import("@prisma/client/runtime/library").JsonValue;
+    }>;
+    deleteSection(id: string, tenantId: string): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        type: string;
+        order: number;
+        content: import("@prisma/client/runtime/library").JsonValue;
+    }>;
+    reorderSections(tenantId: string, dto: ReorderSectionsDto): Promise<{
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        type: string;
+        order: number;
+        content: import("@prisma/client/runtime/library").JsonValue;
+    }[]>;
+    getPublicWebsiteData(subdomain: string): Promise<{
+        tenant: {
+            id: string;
+            name: string;
+            subdomain: string;
+            logoUrl: string | null;
+            primaryColor: string;
+            secondaryColor: string;
+        };
+        config: {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
+            heroTitle: string | null;
+            heroSubtitle: string | null;
+            heroImageUrl: string | null;
+            aboutTitle: string | null;
+            aboutContent: string | null;
+            aboutImageUrl: string | null;
+            contactEmail: string | null;
+            contactPhone: string | null;
+            contactAddress: string | null;
+            googleMapsEmbed: string | null;
+            facebookUrl: string | null;
+            twitterUrl: string | null;
+            instagramUrl: string | null;
+            linkedinUrl: string | null;
+        } | null;
+        sections: {
+            id: string;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
+            type: string;
+            order: number;
+            content: import("@prisma/client/runtime/library").JsonValue;
+        }[];
+        services: {
+            id: string;
+            description: string | null;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
+            imageUrl: string | null;
+            title: string;
+            icon: string | null;
+            order: number;
+        }[];
+        featuredProducts: ({
+            category: {
+                id: string;
+                name: string;
+                description: string | null;
+                createdAt: Date;
+                updatedAt: Date;
+                tenantId: string;
+                slug: string;
+                parentId: string | null;
+            } | null;
+            brand: {
+                id: string;
+                name: string;
+                createdAt: Date;
+                updatedAt: Date;
+                tenantId: string;
+                imageUrl: string | null;
+            } | null;
+        } & {
+            id: string;
+            name: string;
+            description: string | null;
+            isActive: boolean;
+            createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
+            slug: string;
+            sku: string;
+            serialNumber: string | null;
+            price: number | null;
+            isPriceVisible: boolean;
+            metaTitle: string | null;
+            metaDescription: string | null;
+            keywords: string[];
+            isLeadGeneration: boolean;
+            shippingDays: number | null;
+            hasMoneyBackGuarantee: boolean;
+            moneyBackDays: number | null;
+            inStock: boolean;
+            stockUnits: number | null;
+            imageUrls: string[];
+            categoryId: string | null;
+            brandId: string | null;
+        })[];
+        counts: {
+            products: number;
+            categories: number;
+            brands: number;
+        };
+    }>;
+    getPublicBrands(subdomain: string): Promise<{
+        id: string;
+        name: string;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        imageUrl: string | null;
+    }[]>;
+    getPublicCategories(subdomain: string): Promise<{
+        id: string;
+        name: string;
+        description: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        slug: string;
+        parentId: string | null;
+    }[]>;
+}
